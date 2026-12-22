@@ -3,6 +3,7 @@ package dev.jpap.cinema_booking_cqrs.infrastructure.persistence;
 import dev.jpap.cinema_booking_cqrs.domain.catalog.SeatLayout;
 import dev.jpap.cinema_booking_cqrs.domain.exception.SeatAlreadyTakenException;
 import dev.jpap.cinema_booking_cqrs.domain.port.ScreeningRepository;
+import dev.jpap.cinema_booking_cqrs.domain.rating.MovieId;
 import dev.jpap.cinema_booking_cqrs.domain.screening.Screening;
 import dev.jpap.cinema_booking_cqrs.domain.screening.ScreeningId;
 import dev.jpap.cinema_booking_cqrs.domain.screening.SeatCode;
@@ -55,6 +56,7 @@ class ScreeningPersistenceAdapter implements ScreeningRepository {
 				.collect(Collectors.toSet());
 		return new Screening(
 				new ScreeningId(screening.id()),
+				new MovieId(screening.movieId()),
 				auditorium.screeningFormat(),
 				new SeatLayout(auditorium.rowCount(), auditorium.seatsPerRow()),
 				screening.startsAt(),

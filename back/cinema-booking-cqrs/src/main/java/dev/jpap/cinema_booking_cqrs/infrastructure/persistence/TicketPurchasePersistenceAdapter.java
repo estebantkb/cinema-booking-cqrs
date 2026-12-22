@@ -9,6 +9,7 @@ import dev.jpap.cinema_booking_cqrs.domain.screening.SeatCode;
 import dev.jpap.cinema_booking_cqrs.domain.shared.Money;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -25,6 +26,14 @@ class TicketPurchasePersistenceAdapter implements TicketPurchaseRepository {
 	public Optional<TicketPurchase> findById(TicketPurchaseId ticketPurchaseId) {
 		return ticketPurchaseJpaRepository.findById(ticketPurchaseId.value())
 				.map(TicketPurchasePersistenceAdapter::toDomain);
+	}
+
+	@Override
+	public List<TicketPurchase> findByCustomerAndScreening(CustomerId customerId, ScreeningId screeningId) {
+		return ticketPurchaseJpaRepository
+				.findByCustomerIdAndScreeningId(customerId.value(), screeningId.value()).stream()
+				.map(TicketPurchasePersistenceAdapter::toDomain)
+				.toList();
 	}
 
 	@Override
