@@ -1,6 +1,6 @@
 # cinema-booking-cqrs
 
-Aplicación de ejemplo para la asignatura **Arquitectura de Software** (Tema 2: CQRS). Simula la venta de entradas de una cadena de cines ecuatoriana (cartelera por ciudad y complejo, funciones por formato, selección de butacas) para demostrar:
+Aplicación de ejemplo para la asignatura **Arquitectura de Software** (Tema 2: CQRS). Simula la venta de entradas de una cadena de cines ecuatoriana (cartelera por ciudad y complejo, funciones por formato, selección de butacas, calificación de películas) para demostrar:
 
 - Separación de comandos y consultas (CQRS) sobre una arquitectura **hexagonal con DDD**.
 - Modelo de escritura relacional en **PostgreSQL** y modelos de lectura desnormalizados en **Redis**.
@@ -35,8 +35,11 @@ Usar las versiones estables actuales de cada imagen y dependencia.
 cinema-booking-cqrs/
 ├── .gitignore
 ├── CLAUDE.md
+├── CONTRIBUTING.md
 ├── README.md
 ├── compose.yaml
+├── docs/adr/              decisiones de arquitectura
+├── experiments/           mediciones y evidencia
 ├── back/
 │   └── cinema-booking-cqrs/
 │       ├── build.gradle, settings.gradle
@@ -96,8 +99,13 @@ El catálogo (complejos con su ciudad, salas, películas y clientes) vive solo e
 ### Agregado `TicketPurchase` (compra)
 - Cliente, función, butacas, total y estado (`CONFIRMED`, `CANCELLED`).
 
+### Agregado `MovieRating` (calificación)
+- Cliente, película, función a la que asistió, estrellas y fecha de la calificación.
+- Hay una sola calificación por cliente y película: calificar otra vez reemplaza las estrellas y conserva el `MovieRatingId`.
+- Se crea a partir de `ScreeningAttendance`, que comprueba que el cliente asistió a la función.
+
 ### Value objects
-`ScreeningId`, `TicketPurchaseId`, `CustomerId`, `SeatCode` (fila + número, por ejemplo `F7`), `Money` (`BigDecimal` + moneda USD).
+`ScreeningId`, `TicketPurchaseId`, `CustomerId`, `MovieId`, `MovieRatingId`, `StarRating` (de 1 a 5), `ScreeningAttendance` (cliente, película y función), `SeatCode` (fila + número, por ejemplo `F7`), `Money` (`BigDecimal` + moneda USD).
 
 ### Reglas de negocio
 1. No se pueden comprar butacas ocupadas → `SeatAlreadyTakenException`.
@@ -106,25 +114,30 @@ El catálogo (complejos con su ciudad, salas, películas y clientes) vive solo e
 4. Entre 1 y 10 butacas por compra → `InvalidSeatQuantityException`.
 5. Una compra solo se cancela hasta 2 horas antes del inicio → `CancellationDeadlineExceededException`.
 6. Al cancelar, las butacas vuelven a quedar libres en la función. Cancelar una compra ya cancelada no hace nada.
+7. Solo se califica una película con una compra confirmada para la función → `ConfirmedPurchaseRequiredException`.
+8. Solo se califica cuando la función ya empezó → `ScreeningNotStartedException`.
+9. Una calificación tiene entre 1 y 5 estrellas → `InvalidStarRatingException`.
 
 ### Excepciones
-- `BusinessRuleViolationException` es la base de las cinco reglas anteriores (HTTP 422, salvo `SeatAlreadyTakenException` que es 409) y expone `ruleName()`.
+- `BusinessRuleViolationException` es la base de todas las excepciones anteriores (HTTP 422, salvo `SeatAlreadyTakenException` que es 409) y expone `ruleName()`.
 - `NotFoundException` para función, compra o cliente inexistente (HTTP 404).
 - Un código de butaca mal formado lanza `IllegalArgumentException` (HTTP 400).
-- Un conflicto de bloqueo optimista al cancelar se deja subir como `OptimisticLockingFailureException` (HTTP 409).
+- Un conflicto de concurrencia al cancelar o al calificar se deja subir como `OptimisticLockingFailureException` (HTTP 409).
 
 ### Eventos de dominio
 Interfaz base `DomainEvent` con `eventId` (UUID), `occurredAt` (`Instant`) y `aggregateId`.
 
 - `TicketsPurchased` (`ticketPurchaseId`, `screeningId`, `customerId`, butacas, total)
 - `TicketPurchaseCancelled` (`ticketPurchaseId`, `screeningId`, `customerId`, butacas liberadas)
+- `MovieRated` (`movieRatingId`, `movieId`, `customerId`, `screeningId`, `starRating`), tanto al calificar por primera vez como al reemplazar
 
-`TicketPurchase` **registra** sus eventos internamente (`AggregateRoot`); la capa de aplicación los extrae y los entrega al puerto de publicación.
+`TicketPurchase` y `MovieRating` **registran** sus eventos internamente (`AggregateRoot`); la capa de aplicación los extrae y los entrega al puerto de publicación.
 
 ### Concurrencia
 - Bloqueo optimista con versión en la persistencia de `Screening`.
 - Restricción única `(screening_id, seat_code)` en la tabla de butacas vendidas como última línea de defensa.
 - Ambos conflictos se traducen a `SeatAlreadyTakenException` → HTTP 409.
+- Restricción única `(customer_id, movie_id)` y versión en `movie_rating`: dos calificaciones simultáneas del mismo cliente para la misma película terminan en HTTP 409.
 
 ---
 
@@ -136,29 +149,33 @@ dev.jpap.cinema_booking_cqrs
 │   ├── catalog              ScreeningFormat, SeatLayout
 │   ├── screening            Screening, SeatCode, ScreeningId
 │   ├── purchase             TicketPurchase, TicketPurchaseId, CustomerId, TicketPurchaseStatus
+│   ├── rating               MovieRating, MovieRatingId, MovieId, StarRating, ScreeningAttendance
 │   ├── shared               Money, DomainEvent, AggregateRoot
-│   ├── event                TicketsPurchased, TicketPurchaseCancelled
-│   ├── exception            BusinessRuleViolationException y sus cinco reglas, NotFoundException
-│   └── port                 ScreeningRepository, TicketPurchaseRepository, CustomerRepository, DomainEventPublisher
+│   ├── event                TicketsPurchased, TicketPurchaseCancelled, MovieRated
+│   ├── exception            BusinessRuleViolationException y sus reglas, NotFoundException
+│   └── port                 ScreeningRepository, TicketPurchaseRepository, CustomerRepository, MovieRatingRepository, DomainEventPublisher
 ├── application
 │   ├── command              PurchaseTicketsCommand + PurchaseTicketsCommandHandler,
 │   │                        CancelTicketPurchaseCommand + CancelTicketPurchaseCommandHandler,
+│   │                        RateMovieCommand + RateMovieCommandHandler,
 │   │                        TransactionalCommandExecution
 │   ├── query                puertos de lectura y sus vistas (records)
 │   ├── projection           ReadModelProjector, ProjectionDispatcher, SynchronizationMode
 │   └── diagnostics          ScreeningConsistencyDiagnostic
 └── infrastructure
     ├── web
-    │   ├── command          TicketPurchaseCommandController
-    │   ├── query            ShowtimesQueryController, SeatMapQueryController, ...
+    │   ├── command          TicketPurchaseCommandController, MovieRatingCommandController
+    │   ├── query            ShowtimesQueryController, SeatMapQueryController, MovieRatingsQueryController, ...
     │   └── administration   SynchronizationAdministrationController, DiagnosticsController
     ├── persistence          JPA entities, Spring Data repositories, *PersistenceAdapter (con su traducción a dominio)
-    ├── readmodel            *RedisAdapter (implementan los puertos de lectura), *Projector (implementan ReadModelProjector)
+    ├── readmodel            *RedisAdapter (implementan los puertos de lectura), *Projector (implementan ReadModelProjector),
+    │                        MovieRatingRedisWriter (lo usan el proyector y el rebuild)
     ├── synchronization
     │   ├── immediate        SynchronousDomainEventPublisher
     │   ├── eventual         KafkaDomainEventPublisher, KafkaDomainEventConsumer, DomainEventEnvelope
-    │   ├── scheduled        BoxOfficeReportScheduledJob (lee Postgres con SQL y escribe Redis)
-    │   └── ondemand         ReadModelRebuilder (lee Postgres con SQL y escribe Redis), ReadModelRebuildOnStartup
+    │   ├── scheduled        BoxOfficeReportScheduledJob y TopRatedMoviesScheduledJob (leen Postgres con SQL y escriben Redis)
+    │   └── ondemand         ReadModelRebuilder y MovieRatingsRebuilder (leen Postgres con SQL y escriben Redis),
+    │                        ReadModelRebuildOnStartup
     ├── logging              filtro HTTP, medición de tiempos de consultas
     └── configuration        SynchronizationProperties, beans condicionales
 ```
@@ -167,8 +184,8 @@ dev.jpap.cinema_booking_cqrs
 - **El lado de comandos** pasa por el dominio: controller → command handler → agregado → repositorio → publicación de eventos.
 - **El lado de consultas no toca el dominio ni Postgres**: controller → puerto de lectura → adaptador Redis → vista.
 - **Los proyectores son idénticos en ambos modos de sincronización.** `ProjectionDispatcher` recibe un `DomainEvent` y lo entrega a todos los `ReadModelProjector` interesados. Lo único que cambia entre modos es **cómo llega el evento al dispatcher**.
-- **Los proyectores deben ser idempotentes.** Kafka puede entregar un evento más de una vez. Por ejemplo, las butacas disponibles de la cartelera se calculan al leer con `SCARD` sobre el set de ocupadas, nunca con `DECR`.
-- El rebuild y el reporte de taquilla leen Postgres directamente desde infraestructura con SQL plano: no pasan por el dominio ni por puertos propios.
+- **Los proyectores deben ser idempotentes.** Kafka puede entregar un evento más de una vez. Por ejemplo, las butacas disponibles de la cartelera se calculan al leer con `SCARD` sobre el set de ocupadas, nunca con `DECR`. El promedio de una película se recalcula con todas sus calificaciones guardadas, nunca sumando al promedio anterior.
+- El rebuild, el reporte de taquilla y el job del ranking leen Postgres directamente desde infraestructura con SQL plano: no pasan por el dominio ni por puertos propios.
 - La entrega de eventos ocurre **solo después del commit** de la transacción del comando (`TransactionSynchronization#afterCommit`). Si la transacción falla, no se publica nada.
 
 ---
@@ -187,6 +204,8 @@ cinema:
       artificial-delay: 0ms
     box-office-report:
       cron: "*/30 * * * * *"
+    top-rated-movies:
+      cron: "*/30 * * * * *"
     rebuild-on-startup: true
 ```
 
@@ -201,7 +220,7 @@ Cada propiedad se puede sobrescribir con variables de entorno (`CINEMA_SYNCHRONI
 ### Modo `EVENTUAL`
 - Beans activos: `KafkaDomainEventPublisher` y `KafkaDomainEventConsumer`.
 - Después del commit, el publicador envía un `DomainEventEnvelope` en JSON: `eventId`, `eventType`, `occurredAt`, `aggregateId`, `correlationId`, `payload`.
-- **La clave del mensaje es el `screeningId`**, para conservar el orden de los eventos de una misma función.
+- **La clave del mensaje es el `screeningId`** en las compras y cancelaciones, para conservar el orden de los eventos de una misma función, y **el `movieId`** en `MovieRated`, para conservar el orden de las calificaciones de una misma película.
 - El `correlationId` viaja también como header de Kafka.
 - El consumidor (misma aplicación, grupo propio) deserializa, espera `artificial-delay` si es mayor que cero y llama a `ProjectionDispatcher`.
 - El tiempo máximo de bloqueo del productor se configura en 2 segundos. Si Kafka no está disponible, la compra se confirma igual y se registra un `ERROR` con el evento perdido.
@@ -209,7 +228,8 @@ Cada propiedad se puede sobrescribir con variables de entorno (`CINEMA_SYNCHRONI
 
 ### Programada (siempre activa)
 - `BoxOfficeReportScheduledJob` recalcula desde Postgres el reporte de taquilla del día por complejo (entradas vendidas, recaudación, ocupación por función) y lo escribe en Redis.
-- Cron configurable con `cinema.synchronization.box-office-report.cron`.
+- `TopRatedMoviesScheduledJob` recalcula desde Postgres el promedio de cada película calificada y reemplaza el ranking en Redis. Corrige el ranking si se perdió un evento; no toca las calificaciones por película ni el resumen.
+- Cada job tiene su propio cron: `cinema.synchronization.box-office-report.cron` y `cinema.synchronization.top-rated-movies.cron`. En los tests ambos están desactivados con `"-"`.
 
 ### Bajo demanda (siempre disponible)
 - `ReadModelRebuilder` borra todas las claves de la aplicación en Redis y reconstruye todos los modelos de lectura desde Postgres.
@@ -228,9 +248,17 @@ Todas las claves llevan el prefijo `cinema:`. Valores complejos serializados en 
 | Cartelera de un complejo por fecha | `cinema:showtimes:{cinemaComplexId}:{date}` | String (JSON): películas con sus funciones, formato, hora y precio. Las butacas disponibles se calculan al leer con `SCARD` del set de ocupadas | rebuild |
 | Mapa de butacas | `cinema:seat-map:{screeningId}:layout` + `cinema:seat-map:{screeningId}:taken-seats` | String (JSON) + Set | rebuild, `TicketsPurchased`, `TicketPurchaseCancelled` |
 | Entradas del cliente | `cinema:customer-tickets:{customerId}` | Hash `ticketPurchaseId` → JSON | rebuild, `TicketsPurchased`, `TicketPurchaseCancelled` |
+| Calificaciones por película | `cinema:movie-ratings:{movieId}` | Hash `customerId` → JSON con `stars` y `ratedAt` | rebuild, `MovieRated` |
+| Resumen de calificaciones | `cinema:movie-rating-summary:{movieId}` | String (JSON): `movieId`, `averageStars`, `ratingCount` | rebuild, `MovieRated` |
+| Ranking | `cinema:top-rated-movies` | Sorted set `movieId` con el promedio como puntaje | job programado, rebuild, `MovieRated` |
+| Títulos de películas | `cinema:movie-titles` | Hash `movieId` → título, lo usa el ranking | rebuild |
 | Reporte de taquilla | `cinema:box-office-report:{date}` | Hash `cinemaComplexId` → JSON | job programado, rebuild |
 
-Proyectores: `SeatMapProjector`, `CustomerTicketsProjector`. El lag de cada evento solo se muestra en los logs `SYNC`.
+Proyectores: `SeatMapProjector`, `CustomerTicketsProjector`, `MovieRatingProjector`.
+
+Las calificaciones, el resumen y el ranking se escriben juntos y de forma atómica con el script `redis/store-movie-rating.lua`, que ignora una calificación más antigua que la guardada. Una película sin calificaciones devuelve promedio 0 y cantidad 0.
+
+El lag de cada evento solo se muestra en los logs `SYNC`.
 
 ---
 
@@ -241,6 +269,7 @@ Proyectores: `SeatMapProjector`, `CustomerTicketsProjector`. El lag de cada even
 |---|---|---|
 | POST | `/api/ticket-purchases` | Comprar entradas (`screeningId`, `customerId`, `seatCodes`) → 201 con `ticketPurchaseId` |
 | DELETE | `/api/ticket-purchases/{ticketPurchaseId}` | Cancelar una compra |
+| POST | `/api/movie-ratings` | Calificar una película o reemplazar su calificación (`screeningId`, `customerId`, `stars`) → 201 con `movieRatingId` |
 
 ### Consultas (solo Redis)
 | Método | Ruta | Vista |
@@ -249,6 +278,8 @@ Proyectores: `SeatMapProjector`, `CustomerTicketsProjector`. El lag de cada even
 | GET | `/api/cinema-complexes/{cinemaComplexId}/showtimes?date=` | Cartelera |
 | GET | `/api/screenings/{screeningId}/seat-map` | Mapa de butacas |
 | GET | `/api/customers/{customerId}/tickets` | Entradas del cliente |
+| GET | `/api/movies/{movieId}/rating` | Promedio y cantidad de calificaciones de una película |
+| GET | `/api/top-rated-movies` | Ranking con las 10 películas de mejor promedio |
 | GET | `/api/box-office-reports?date=` | Reporte de taquilla |
 
 ### Administración (didáctica)
@@ -265,11 +296,12 @@ Sin autenticación. El cliente se identifica con un `customerId` elegido en el f
 ## 9. Persistencia (PostgreSQL)
 
 - Esquema `cinema`, migraciones Flyway versionadas.
-- Tablas: `cinema_complex` (con columna `city`), `auditorium` (formato y distribución de butacas), `movie`, `customer`, `screening` (con `version`), `screening_sold_seat` (único `(screening_id, seat_code)`), `ticket_purchase`, `ticket_purchase_seat`.
+- Tablas: `cinema_complex` (con columna `city`), `auditorium` (formato y distribución de butacas), `movie`, `customer`, `screening` (con `version`), `screening_sold_seat` (único `(screening_id, seat_code)`), `ticket_purchase`, `ticket_purchase_seat`, `movie_rating` (con `version`, `stars` entre 1 y 5, única `(customer_id, movie_id)` e índice por `movie_id`).
 - Datos semilla:
   - 3 complejos (uno en Quito, Guayaquil y Cuenca), 2 o 3 salas por complejo con formatos variados (al menos una IMAX y una VIP).
   - 4 películas ficticias, 5 clientes.
   - Tres funciones por sala para hoy y los 3 días siguientes, relativas a `CURRENT_DATE`, para que la demo funcione en cualquier fecha.
+  - Una función ya vista de cada película, el día anterior a la primera migración, con una compra confirmada por cliente, para poder calificar desde el inicio.
 - Salas estándar de 10 filas × 12 butacas; VIP de 4 filas × 8 butacas.
 
 ---
@@ -282,7 +314,7 @@ Objetivo: **pocos, legibles y con tiempos**. Una línea por cosa relevante, nunc
 - Formato: `HH:mm:ss.SSS [hilo acortado] [ETIQUETA] mensaje clave=valor`.
 - El hilo se muestra porque evidencia la diferencia entre modos: en `IMMEDIATE` la proyección ocurre en el hilo HTTP; en `EVENTUAL`, en el hilo del consumidor de Kafka.
 - Etiquetas fijas, alineadas a 5 caracteres: `HTTP`, `CMD`, `QRY`, `SYNC`, `KAFKA`, `JOB`.
-- `correlationId` en el MDC: se genera por petición, se reemplaza por el `ticketPurchaseId` cuando existe y viaja en el header de Kafka para que el consumidor lo restaure.
+- `correlationId` en el MDC: se genera por petición, se reemplaza por el `ticketPurchaseId` o el `movieRatingId` cuando existe y viaja en el header de Kafka para que el consumidor lo restaure.
 - Hibernate, Spring, Flyway, Lettuce y el cliente de Kafka en `WARN`. El paquete de la aplicación en `INFO`.
 - Al arrancar, una única línea resumen con el modo activo, el retraso artificial y el cron del reporte.
 
@@ -294,7 +326,7 @@ Objetivo: **pocos, legibles y con tiempos**. Una línea por cosa relevante, nunc
 | `QRY` | al terminar un query handler | nombre de la consulta, `redis` en ms |
 | `SYNC` | al terminar el dispatch de un evento | modo, tipo de evento, número de proyectores, `redis` en ms, `lag` en ms (`now - occurredAt`) |
 | `KAFKA` | al publicar un evento | tipo de evento, partición, offset |
-| `JOB` | al terminar el job programado o un rebuild | nombre, cantidades, `total` en ms |
+| `JOB` | al terminar un job programado o un rebuild | nombre, cantidades, `total` en ms |
 | `CMD` en `WARN` | rechazo por regla de negocio | regla violada |
 
 ### Salida esperada
@@ -330,10 +362,11 @@ React + TypeScript + Vite + **MUI**. Proxy de Vite hacia el backend en `/api`. I
 - Iconos de `@mui/icons-material`.
 
 ### Páginas
-1. **`ShowtimesPage`**: selector de ciudad y complejo, selector de fecha (hoy + 3 días), películas con sus funciones agrupadas por formato y hora, butacas disponibles por función.
+1. **`ShowtimesPage`**: selector de ciudad y complejo, selector de fecha (hoy + 3 días), películas con sus funciones agrupadas por formato y hora, butacas disponibles por función y promedio de calificaciones de cada película.
 2. **`SeatSelectionPage`**: mapa de la sala (pantalla arriba, filas con letra), butacas libres, ocupadas y seleccionadas diferenciadas, total en USD, botón de compra. Muestra el error de dominio si la butaca ya fue vendida y refresca el mapa.
-3. **`CustomerTicketsPage`**: entradas del cliente activo. Tras una compra, si la entrada aún no aparece (modo eventual), muestra un estado "procesando" y consulta periódicamente hasta que aparece o pasan 15 segundos.
-4. **`SynchronizationLabPage`**:
+3. **`CustomerTicketsPage`**: entradas del cliente activo. Tras una compra, si la entrada aún no aparece (modo eventual), muestra un estado "procesando" y consulta periódicamente hasta que aparece o pasan 15 segundos. Las entradas confirmadas de funciones que ya empezaron muestran el botón «Calificar», que abre `MovieRatingDialog`.
+4. **`TopRatedMoviesPage`**: ranking de las 10 películas con mejor promedio.
+5. **`SynchronizationLabPage`**:
    - modo activo y retraso artificial
    - botón de rebuild con el resultado (claves y tiempo)
    - comparación de consistencia Postgres vs Redis para una función, con las diferencias resaltadas
@@ -363,7 +396,8 @@ Barra superior con el selector de cliente (persistido en `localStorage`) y un in
 
 ## 13. Tests
 
-- **Dominio** (obligatorio): todas las reglas de negocio de `Screening` y `TicketPurchase`, registro de eventos.
+- **Dominio** (obligatorio): todas las reglas de negocio de `Screening`, `TicketPurchase` y `MovieRating`, registro de eventos.
+- **Job del ranking**: corrige un ranking alterado, contra la infraestructura del compose.
 - **Proyectores**: idempotencia (aplicar dos veces el mismo evento deja el mismo estado), contra el Redis del compose.
 - **Integración**: flujo de compra completo en ambos modos contra la infraestructura del compose (Postgres, Redis, Kafka); compras concurrentes sobre la misma butaca, donde solo una se confirma. Las funciones de prueba se insertan con SQL y luego se ejecuta el rebuild.
 - Nombres de tests descriptivos en inglés: `shouldRejectPurchaseWhenSeatIsAlreadyTaken`.
