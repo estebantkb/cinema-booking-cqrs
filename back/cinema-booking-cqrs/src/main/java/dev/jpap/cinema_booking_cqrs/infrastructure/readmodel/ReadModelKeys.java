@@ -6,6 +6,7 @@ public final class ReadModelKeys {
 
 	public static final String EVERY_KEY_PATTERN = "cinema:*";
 	public static final String CINEMA_COMPLEXES = "cinema:cinema-complexes";
+	public static final String MOVIE_TITLES = "cinema:movie-titles";
 	public static final String TOP_RATED_MOVIES = "cinema:top-rated-movies";
 
 	private ReadModelKeys() {
