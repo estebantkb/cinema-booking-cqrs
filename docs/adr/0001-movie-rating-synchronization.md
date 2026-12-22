@@ -88,8 +88,8 @@ Convendría cambiar a eventual si la proyección se volviera lenta, si otro serv
 ## Consecuencias
 
 - Las calificaciones y el resumen no necesitan cambios: `IMMEDIATE` es el modo por defecto.
-- El ranking necesita el job programado de CQ-13, que todavía no está en `dev`.
-- Mientras el script siga escribiendo el ranking con cada evento, el job solo servirá para corregirlo. Para que sea su único origen hay que quitar esa escritura del script y hacer que el rebuild también recalcule el ranking.
+- El job programado del ranking ya existe (CQ-13), pero todavía no es su único origen.
+- Hoy el script también escribe el ranking con cada evento, así que el job solo lo corrige. Para que sea su único origen hay que quitar esa escritura del script y hacer que el rebuild también recalcule el ranking.
 
 ## Límites de las mediciones
 
