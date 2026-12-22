@@ -2,13 +2,20 @@
 
 ## Ramas
 
-- `master`: lo que se entrega. Solo recibe PR desde `develop`.
-- `develop`: integración del equipo.
-- `feature/<nombre>`: una rama por tarea, creada desde `develop`.
+```
+feature/<nombre> → dev → test → main
+```
+
+- `feature/<nombre>`: una rama por tarea, creada desde `dev`.
+- `dev`: integración del equipo.
+- `test`: versión completa donde se corren los experimentos y se toma la evidencia.
+- `main`: lo que se entrega, con el tag `homework-movie-ratings`.
+
+Un error se corrige en una rama `fix/<nombre>` desde `dev` y recorre el mismo camino.
 
 ```bash
 git fetch origin
-git switch -c feature/rating-read-model --no-track origin/develop
+git switch -c feature/rating-read-model --no-track origin/dev
 ```
 
 ## Commits
@@ -29,5 +36,6 @@ Formato: `<tipo>(<parte>): <descripción en inglés>`
 
 1. Probar en local: `./gradlew build` en el backend; `npm run lint` y `npm run build` en el frontend.
 2. Subir la rama con `git push -u origin <rama>`.
-3. Abrir el PR hacia `develop` de este repositorio, no hacia el repositorio original.
-4. Esperar los checks `backend` y `frontend` y la revisión de otra persona del equipo.
+3. Abrir el PR hacia `dev` de este repositorio, no hacia el repositorio original.
+4. Esperar los checks `commits`, `backend` y `frontend` y la aprobación de otra persona del equipo.
+5. Unir con merge commit. La rama se borra sola.
