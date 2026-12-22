@@ -97,18 +97,21 @@ public class ReadModelRebuilder {
 	private final JsonMapper jsonMapper;
 	private final ZoneId timeZone;
 	private final BoxOfficeReportScheduledJob boxOfficeReportScheduledJob;
+	private final MovieRatingsRebuilder movieRatingsRebuilder;
 
 	ReadModelRebuilder(
 			JdbcClient jdbcClient,
 			StringRedisTemplate stringRedisTemplate,
 			JsonMapper jsonMapper,
 			ZoneId timeZone,
-			BoxOfficeReportScheduledJob boxOfficeReportScheduledJob) {
+			BoxOfficeReportScheduledJob boxOfficeReportScheduledJob,
+			MovieRatingsRebuilder movieRatingsRebuilder) {
 		this.jdbcClient = jdbcClient;
 		this.stringRedisTemplate = stringRedisTemplate;
 		this.jsonMapper = jsonMapper;
 		this.timeZone = timeZone;
 		this.boxOfficeReportScheduledJob = boxOfficeReportScheduledJob;
+		this.movieRatingsRebuilder = movieRatingsRebuilder;
 	}
 
 	public ReadModelRebuildSummary rebuild() {
@@ -143,6 +146,7 @@ public class ReadModelRebuilder {
 				customerTicket.ticket().ticketPurchaseId().toString(),
 				jsonMapper.writeValueAsString(customerTicket.ticket())));
 		boxOfficeReportScheduledJob.updateTodayReport();
+		movieRatingsRebuilder.rebuild();
 
 		ReadModelRebuildSummary summary = new ReadModelRebuildSummary(
 				findEveryKey().size(), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAtNanoseconds));
