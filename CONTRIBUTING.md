@@ -3,24 +3,26 @@
 ## Ramas
 
 ```
-feature/<nombre> → dev → test → main
+feature/CQ-<n>-<nombre> → dev → test → main
 ```
 
-- `feature/<nombre>`: una rama por tarea, creada desde `dev`.
+- `feature/CQ-<n>-<nombre>`: una rama por tarea de Jira, creada desde `dev`.
 - `dev`: integración del equipo.
 - `test`: versión completa donde se corren los experimentos y se toma la evidencia.
 - `main`: lo que se entrega, con el tag `homework-movie-ratings`.
 
-Un error se corrige en una rama `fix/<nombre>` desde `dev` y recorre el mismo camino.
+Un error se corrige en una rama `fix/CQ-<n>-<nombre>` desde `dev` y recorre el mismo camino.
 
 ```bash
 git fetch origin
-git switch -c feature/rating-read-model --no-track origin/dev
+git switch -c feature/CQ-8-rating-projector --no-track origin/dev
 ```
 
 ## Commits
 
-Formato: `<tipo>(<parte>): <descripción en inglés>`
+Formato: `<tipo>(<parte>): CQ-<n> <descripción en inglés>`
+
+La clave `CQ-<n>` en la rama, los commits y el título del PR enlaza el trabajo con Jira.
 
 - Tipos: `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `chore`.
 - Partes: `back`, `front`, `infra`. La parte se omite en `docs`.
