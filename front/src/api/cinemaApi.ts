@@ -43,3 +43,11 @@ export function purchaseTickets(
 export function cancelTicketPurchase(ticketPurchaseId: string): Promise<void> {
   return deleteResource(`/api/ticket-purchases/${ticketPurchaseId}`)
 }
+
+export function rateMovie(
+  screeningId: number,
+  customerId: number,
+  stars: number,
+): Promise<{ movieRatingId: string }> {
+  return postJson('/api/movie-ratings', { screeningId, customerId, stars })
+}

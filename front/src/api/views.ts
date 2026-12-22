@@ -56,6 +56,7 @@ export interface SeatMapView {
 
 export interface CustomerTicketView {
   ticketPurchaseId: string
+  screeningId: number
   status: 'CONFIRMED' | 'CANCELLED'
   movieTitle: string
   cinemaComplexName: string
