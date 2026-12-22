@@ -68,7 +68,7 @@ El **rebuild bajo demanda** queda como respaldo de las tres vistas, no como mét
 
 **Qué es la vista.** La clave `cinema:top-rated-movies` ordena las películas por promedio. La página «Ranking» muestra las 10 primeras.
 
-**Cómo se sincroniza.** El job de CQ-13, todavía pendiente, se ejecutaría cada 30 s: calcularía en PostgreSQL el promedio de todas las películas y reemplazaría el ranking en Redis. No dependería de que alguien califique ni de que llegue un evento. Las visitas seguirían leyendo solo de Redis.
+**Cómo se sincroniza.** El job `TopRatedMoviesScheduledJob` (CQ-13) se ejecuta cada 30 s: calcula en PostgreSQL el promedio de todas las películas y reemplaza el ranking en Redis. No depende de que alguien califique ni de que llegue un evento. Las visitas leen solo de Redis. El intervalo se configura con `cinema.synchronization.top-rated-movies.cron`.
 
 **Motivo.**
 
@@ -88,8 +88,8 @@ Convendría cambiar a eventual si la proyección se volviera lenta, si otro serv
 ## Consecuencias
 
 - Las calificaciones y el resumen no necesitan cambios: `IMMEDIATE` es el modo por defecto.
-- El ranking necesita el job programado de CQ-13, que todavía no está en `dev`.
-- Mientras el script siga escribiendo el ranking con cada evento, el job solo servirá para corregirlo. Para que sea su único origen hay que quitar esa escritura del script y hacer que el rebuild también recalcule el ranking.
+- El job programado del ranking ya existe (CQ-13), pero todavía no es su único origen.
+- Hoy el script también escribe el ranking con cada evento, así que el job solo lo corrige. Para que sea su único origen hay que quitar esa escritura del script y hacer que el rebuild también recalcule el ranking.
 
 ## Límites de las mediciones
 
