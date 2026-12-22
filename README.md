@@ -25,7 +25,7 @@ flowchart LR
     Domain -->|IMMEDIATE| Projectors[Proyectores]
     Domain -->|EVENTUAL| Kafka --> Projectors
     Projectors --> Redis
-    PostgreSQL -->|reporte programado y rebuild| Redis
+    PostgreSQL -->|jobs programados y rebuild| Redis
     Redis -->|consultas| Frontend
 ```
 
@@ -35,7 +35,7 @@ El modelo de lectura se sincroniza de cuatro formas:
 |---|---|---|
 | Inmediata | En el hilo de la petición, después del commit y antes de la respuesta | Modo `IMMEDIATE` (por defecto) |
 | Eventual | Cuando el consumidor de Kafka recibe el evento | Modo `EVENTUAL` |
-| Programada | El reporte de taquilla se recalcula cada 30 segundos | Siempre |
+| Programada | El reporte de taquilla y el ranking de películas se recalculan cada 30 segundos | Siempre |
 | Bajo demanda | Todas las vistas se reconstruyen desde PostgreSQL | Siempre |
 
 No hay Outbox: si Kafka está caído en modo `EVENTUAL`, la compra o la calificación se guarda igual en PostgreSQL, el evento perdido se registra como error y un rebuild pone Redis al día.
@@ -214,7 +214,27 @@ El evento se puede revisar en Kafka UI, en el topic `cinema.ticketing.domain-eve
 
 ### Programada
 
-El reporte de taquilla se recalcula cada 30 segundos en ambos modos, sin que nadie lo pida. Busca las líneas `[JOB  ] BoxOfficeReport` o abre **Laboratorio**.
+Dos jobs recalculan su vista desde PostgreSQL en ambos modos, sin que nadie lo pida. El intervalo de cada uno es un cron de `application.yaml`:
+
+| Vista | Propiedad | Por defecto | Línea del log |
+|---|---|---|---|
+| Reporte de taquilla | `cinema.synchronization.box-office-report.cron` | `*/30 * * * * *` (cada 30 segundos) | `[JOB  ] BoxOfficeReport` |
+| Ranking de películas | `cinema.synchronization.top-rated-movies.cron` | `*/30 * * * * *` (cada 30 segundos) | `[JOB  ] TopRatedMovies` |
+
+El ranking también se actualiza con cada calificación. El job sirve para corregirlo si una actualización se perdió. Para verlo, califica la película 1 («El último faro de Andrómeda») y cambia a mano su puntaje en el ranking:
+
+```bash
+docker compose exec redis redis-cli ZADD cinema:top-rated-movies 1 1
+```
+
+**Ranking** muestra 1,0 para esa película. Espera la siguiente línea `TopRatedMovies` y recarga la página: vuelve el promedio correcto.
+
+```
+15:20:00.016 [scheduling-1  ] [JOB  ] TopRatedMovies movies=2 total=13ms
+15:20:00.025 [scheduling-1  ] [JOB  ] BoxOfficeReport cinemaComplexes=3 screenings=24 total=7ms
+```
+
+El job no corrige el promedio de **Cartelera**. Ese se recupera con el rebuild o cuando alguien vuelve a calificar la película.
 
 ### Bajo demanda
 
@@ -284,7 +304,7 @@ La tabla `movie_rating` del esquema `cinema` guarda una fila por cliente y pelí
 | `cinema:top-rated-movies` | Sorted set | `movieId` con su promedio como puntaje |
 | `cinema:movie-titles` | Hash | `movieId` → título; lo usa el ranking y solo lo escribe el rebuild |
 
-Un script de Lua actualiza las tres primeras claves de forma atómica con cada calificación. Ignora una calificación más antigua que la guardada, y recibir dos veces el mismo evento deja el mismo resultado. Los valores se pueden ver en Redis Insight o con `redis-cli`:
+Un script de Lua actualiza las tres primeras claves de forma atómica con cada calificación. Ignora una calificación más antigua que la guardada, y recibir dos veces el mismo evento deja el mismo resultado. Además, un job programado recalcula `cinema:top-rated-movies` desde PostgreSQL cada 30 segundos. Los valores se pueden ver en Redis Insight o con `redis-cli`:
 
 ```bash
 docker compose exec redis redis-cli GET cinema:movie-rating-summary:1
