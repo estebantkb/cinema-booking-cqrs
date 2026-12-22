@@ -1,0 +1,40 @@
+11:00:03.821 [exec-2        ] [HTTP ] POST /api/movie-ratings 201 total=26ms
+11:00:03.847 [exec-4        ] [HTTP ] POST /api/movie-ratings 201 total=16ms
+11:00:03.872 [exec-6        ] [HTTP ] POST /api/movie-ratings 201 total=15ms
+11:00:03.897 [exec-8        ] [HTTP ] POST /api/movie-ratings 201 total=14ms
+11:00:03.920 [exec-10       ] [HTTP ] POST /api/movie-ratings 201 total=14ms
+11:00:03.945 [exec-2        ] [HTTP ] POST /api/movie-ratings 201 total=14ms
+11:00:03.975 [exec-4        ] [HTTP ] POST /api/movie-ratings 201 total=19ms
+11:00:04.004 [exec-5        ] [HTTP ] POST /api/movie-ratings 201 total=15ms
+11:00:04.033 [exec-6        ] [HTTP ] POST /api/movie-ratings 201 total=17ms
+11:00:04.058 [exec-8        ] [HTTP ] POST /api/movie-ratings 201 total=14ms
+11:00:04.088 [exec-10       ] [HTTP ] POST /api/movie-ratings 201 total=18ms
+11:00:04.114 [exec-2        ] [HTTP ] POST /api/movie-ratings 201 total=14ms
+11:00:04.140 [exec-4        ] [HTTP ] POST /api/movie-ratings 201 total=14ms
+11:00:04.165 [exec-6        ] [HTTP ] POST /api/movie-ratings 201 total=14ms
+11:00:04.189 [exec-8        ] [HTTP ] POST /api/movie-ratings 201 total=13ms
+11:00:04.216 [exec-10       ] [HTTP ] POST /api/movie-ratings 201 total=15ms
+11:00:04.241 [exec-2        ] [HTTP ] POST /api/movie-ratings 201 total=15ms
+11:00:04.265 [exec-3        ] [HTTP ] POST /api/movie-ratings 201 total=13ms
+11:00:04.287 [exec-5        ] [HTTP ] POST /api/movie-ratings 201 total=13ms
+11:00:04.313 [exec-7        ] [HTTP ] POST /api/movie-ratings 201 total=14ms
+11:00:03.820 [exec-2        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=2ms lag=13ms
+11:00:03.846 [exec-4        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=2ms lag=5ms
+11:00:03.871 [exec-6        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=5ms
+11:00:03.896 [exec-8        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=5ms
+11:00:03.919 [exec-10       ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=2ms lag=5ms
+11:00:03.944 [exec-2        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=6ms
+11:00:03.974 [exec-4        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=2ms lag=7ms
+11:00:04.003 [exec-5        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=2ms lag=6ms
+11:00:04.032 [exec-6        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=3ms lag=8ms
+11:00:04.056 [exec-8        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=6ms
+11:00:04.087 [exec-10       ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=9ms
+11:00:04.113 [exec-2        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=2ms lag=6ms
+11:00:04.138 [exec-4        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=5ms
+11:00:04.164 [exec-6        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=6ms
+11:00:04.188 [exec-8        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=5ms
+11:00:04.215 [exec-10       ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=6ms
+11:00:04.240 [exec-2        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=5ms
+11:00:04.264 [exec-3        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=5ms
+11:00:04.286 [exec-5        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=2ms lag=6ms
+11:00:04.312 [exec-7        ] [SYNC ] IMMEDIATE MovieRated projectors=1 redis=1ms lag=5ms

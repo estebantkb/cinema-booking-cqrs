@@ -1,3 +1,4 @@
+import StarIcon from '@mui/icons-material/Star'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -18,6 +19,7 @@ import { cancelTicketPurchase, fetchCustomerTickets } from '../api/cinemaApi.ts'
 import { useRemoteView } from '../api/useRemoteView.ts'
 import type { CustomerTicketView } from '../api/views.ts'
 import LoadingIndicator from '../components/LoadingIndicator.tsx'
+import MovieRatingDialog from '../components/MovieRatingDialog.tsx'
 import { useActiveCustomer } from '../customers/activeCustomerContext.ts'
 import { formatDayAndTime, formatUsd, isInThePast, screeningFormatLabels } from '../formatting/formatters.ts'
 
@@ -29,7 +31,15 @@ interface RecentPurchase {
   customerId: number
 }
 
-function TicketCard({ ticket, onCancel }: { ticket: CustomerTicketView; onCancel: () => void }) {
+function TicketCard({
+  ticket,
+  onCancel,
+  onRate,
+}: {
+  ticket: CustomerTicketView
+  onCancel: () => void
+  onRate: () => void
+}) {
   const isConfirmed = ticket.status === 'CONFIRMED'
   const hasStarted = isInThePast(ticket.startsAt)
 
@@ -64,6 +74,11 @@ function TicketCard({ ticket, onCancel }: { ticket: CustomerTicketView; onCancel
               Cancelar
             </Button>
           )}
+          {isConfirmed && hasStarted && (
+            <Button startIcon={<StarIcon />} onClick={onRate}>
+              Calificar
+            </Button>
+          )}
         </Stack>
       </Stack>
     </Card>
@@ -77,6 +92,7 @@ export default function CustomerTicketsPage() {
   const { view: tickets, errorMessage, refresh } = useRemoteView(loadTickets)
   const [hasPollingTimedOut, setHasPollingTimedOut] = useState(false)
   const [ticketToCancel, setTicketToCancel] = useState<CustomerTicketView | null>(null)
+  const [ticketToRate, setTicketToRate] = useState<CustomerTicketView | null>(null)
   const [isCancelling, setIsCancelling] = useState(false)
   const [notification, setNotification] = useState<string | null>(null)
 
@@ -112,6 +128,11 @@ export default function CustomerTicketsPage() {
     }
   }
 
+  function confirmRating() {
+    setTicketToRate(null)
+    setNotification('Gracias, tu calificación fue enviada.')
+  }
+
   return (
     <Stack spacing={2}>
       <Typography variant="h4" component="h1">
@@ -133,7 +154,12 @@ export default function CustomerTicketsPage() {
         <Alert severity="info">Este cliente todavía no tiene entradas.</Alert>
       )}
       {tickets?.map((ticket) => (
-        <TicketCard key={ticket.ticketPurchaseId} ticket={ticket} onCancel={() => setTicketToCancel(ticket)} />
+        <TicketCard
+          key={ticket.ticketPurchaseId}
+          ticket={ticket}
+          onCancel={() => setTicketToCancel(ticket)}
+          onRate={() => setTicketToRate(ticket)}
+        />
       ))}
       {ticketToCancel && (
         <Dialog open onClose={() => setTicketToCancel(null)}>
@@ -151,6 +177,14 @@ export default function CustomerTicketsPage() {
             </Button>
           </DialogActions>
         </Dialog>
+      )}
+      {ticketToRate && (
+        <MovieRatingDialog
+          ticket={ticketToRate}
+          customerId={customerId}
+          onClose={() => setTicketToRate(null)}
+          onRated={confirmRating}
+        />
       )}
       <Snackbar
         open={notification !== null}

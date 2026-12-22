@@ -25,6 +25,16 @@ export interface MovieShowtimesView {
   screenings: ScreeningShowtimeView[]
 }
 
+export interface MovieRatingSummaryView {
+  movieId: number
+  averageStars: number
+  ratingCount: number
+}
+
+export interface TopRatedMovieView extends MovieRatingSummaryView {
+  title: string
+}
+
 export interface ShowtimesView {
   cinemaComplexId: number
   date: string
@@ -46,6 +56,7 @@ export interface SeatMapView {
 
 export interface CustomerTicketView {
   ticketPurchaseId: string
+  screeningId: number
   status: 'CONFIRMED' | 'CANCELLED'
   movieTitle: string
   cinemaComplexName: string

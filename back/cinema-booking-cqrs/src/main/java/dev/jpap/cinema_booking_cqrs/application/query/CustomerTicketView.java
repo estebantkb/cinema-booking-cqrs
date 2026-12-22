@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public record CustomerTicketView(
 		UUID ticketPurchaseId,
+		long screeningId,
 		String status,
 		String movieTitle,
 		String cinemaComplexName,

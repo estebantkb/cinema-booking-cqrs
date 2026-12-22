@@ -29,6 +29,10 @@ const isoDateFormatter = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
   timeZone: cinemaTimeZone,
 })
+const averageStarsFormatter = new Intl.NumberFormat(locale, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+})
 const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
 export const screeningFormatLabels: Record<ScreeningFormat, string> = {
@@ -56,6 +60,14 @@ export function isInThePast(instant: string): boolean {
 
 export function formatUsd(amount: number): string {
   return usdFormatter.format(amount)
+}
+
+export function formatAverageStars(averageStars: number): string {
+  return averageStarsFormatter.format(averageStars)
+}
+
+export function formatRatingCount(ratingCount: number): string {
+  return ratingCount === 1 ? '1 calificación' : `${ratingCount} calificaciones`
 }
 
 export interface SelectableDate {

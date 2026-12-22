@@ -72,7 +72,7 @@ class KafkaDomainEventPublisher implements DomainEventPublisher {
 		String correlationId = CorrelationContext.currentCorrelationId();
 		String envelopeJson = jsonMapper.writeValueAsString(DomainEventEnvelope.wrap(event, correlationId, jsonMapper));
 		ProducerRecord<String, String> producerRecord =
-				new ProducerRecord<>(topic, DomainEventEnvelope.screeningKey(event), envelopeJson);
+				new ProducerRecord<>(topic, DomainEventEnvelope.messageKey(event), envelopeJson);
 		producerRecord.headers().add(CORRELATION_ID_HEADER, correlationId.getBytes(StandardCharsets.UTF_8));
 		return producerRecord;
 	}

@@ -1,0 +1,40 @@
+11:00:14.495 [exec-10       ] [HTTP ] POST /api/movie-ratings 201 total=21ms
+11:00:14.525 [exec-1        ] [HTTP ] POST /api/movie-ratings 201 total=17ms
+11:00:14.554 [exec-3        ] [HTTP ] POST /api/movie-ratings 201 total=20ms
+11:00:14.583 [exec-5        ] [HTTP ] POST /api/movie-ratings 201 total=17ms
+11:00:14.613 [exec-7        ] [HTTP ] POST /api/movie-ratings 201 total=16ms
+11:00:14.641 [exec-9        ] [HTTP ] POST /api/movie-ratings 201 total=16ms
+11:00:14.668 [exec-1        ] [HTTP ] POST /api/movie-ratings 201 total=15ms
+11:00:14.694 [exec-3        ] [HTTP ] POST /api/movie-ratings 201 total=16ms
+11:00:14.719 [exec-5        ] [HTTP ] POST /api/movie-ratings 201 total=14ms
+11:00:14.749 [exec-7        ] [HTTP ] POST /api/movie-ratings 201 total=18ms
+11:00:14.784 [exec-9        ] [HTTP ] POST /api/movie-ratings 201 total=19ms
+11:00:14.816 [exec-1        ] [HTTP ] POST /api/movie-ratings 201 total=17ms
+11:00:14.844 [exec-2        ] [HTTP ] POST /api/movie-ratings 201 total=17ms
+11:00:14.876 [exec-4        ] [HTTP ] POST /api/movie-ratings 201 total=19ms
+11:00:14.904 [exec-6        ] [HTTP ] POST /api/movie-ratings 201 total=16ms
+11:00:14.933 [exec-8        ] [HTTP ] POST /api/movie-ratings 201 total=18ms
+11:00:14.962 [exec-10       ] [HTTP ] POST /api/movie-ratings 201 total=17ms
+11:00:14.991 [exec-2        ] [HTTP ] POST /api/movie-ratings 201 total=16ms
+11:00:15.019 [exec-4        ] [HTTP ] POST /api/movie-ratings 201 total=17ms
+11:00:15.049 [exec-6        ] [HTTP ] POST /api/movie-ratings 201 total=17ms
+11:00:14.499 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=2ms lag=13ms
+11:00:14.530 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=3ms lag=13ms
+11:00:14.553 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=2ms lag=12ms
+11:00:14.588 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=2ms lag=13ms
+11:00:14.618 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=3ms lag=12ms
+11:00:14.646 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=2ms lag=13ms
+11:00:14.672 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=2ms lag=12ms
+11:00:14.698 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=2ms lag=12ms
+11:00:14.725 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=3ms lag=12ms
+11:00:14.752 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=1ms lag=12ms
+11:00:14.792 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=1ms lag=18ms
+11:00:14.821 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=2ms lag=14ms
+11:00:14.847 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=4ms lag=13ms
+11:00:14.880 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=1ms lag=13ms
+11:00:14.908 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=1ms lag=12ms
+11:00:14.935 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=2ms lag=12ms
+11:00:14.966 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=2ms lag=12ms
+11:00:14.994 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=3ms lag=12ms
+11:00:15.022 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=1ms lag=12ms
+11:00:15.053 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=3ms lag=12ms
