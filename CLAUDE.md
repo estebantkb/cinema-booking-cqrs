@@ -173,7 +173,7 @@ dev.jpap.cinema_booking_cqrs
     ├── synchronization
     │   ├── immediate        SynchronousDomainEventPublisher
     │   ├── eventual         KafkaDomainEventPublisher, KafkaDomainEventConsumer, DomainEventEnvelope
-    │   ├── scheduled        BoxOfficeReportScheduledJob (lee Postgres con SQL y escribe Redis)
+    │   ├── scheduled        BoxOfficeReportScheduledJob y TopRatedMoviesScheduledJob (leen Postgres con SQL y escriben Redis)
     │   └── ondemand         ReadModelRebuilder y MovieRatingsRebuilder (leen Postgres con SQL y escriben Redis),
     │                        ReadModelRebuildOnStartup
     ├── logging              filtro HTTP, medición de tiempos de consultas
@@ -185,7 +185,7 @@ dev.jpap.cinema_booking_cqrs
 - **El lado de consultas no toca el dominio ni Postgres**: controller → puerto de lectura → adaptador Redis → vista.
 - **Los proyectores son idénticos en ambos modos de sincronización.** `ProjectionDispatcher` recibe un `DomainEvent` y lo entrega a todos los `ReadModelProjector` interesados. Lo único que cambia entre modos es **cómo llega el evento al dispatcher**.
 - **Los proyectores deben ser idempotentes.** Kafka puede entregar un evento más de una vez. Por ejemplo, las butacas disponibles de la cartelera se calculan al leer con `SCARD` sobre el set de ocupadas, nunca con `DECR`. El promedio de una película se recalcula con todas sus calificaciones guardadas, nunca sumando al promedio anterior.
-- El rebuild y el reporte de taquilla leen Postgres directamente desde infraestructura con SQL plano: no pasan por el dominio ni por puertos propios.
+- El rebuild, el reporte de taquilla y el job del ranking leen Postgres directamente desde infraestructura con SQL plano: no pasan por el dominio ni por puertos propios.
 - La entrega de eventos ocurre **solo después del commit** de la transacción del comando (`TransactionSynchronization#afterCommit`). Si la transacción falla, no se publica nada.
 
 ---
@@ -203,6 +203,8 @@ cinema:
       consumer-group: cinema-read-model-projection
       artificial-delay: 0ms
     box-office-report:
+      cron: "*/30 * * * * *"
+    top-rated-movies:
       cron: "*/30 * * * * *"
     rebuild-on-startup: true
 ```
@@ -226,7 +228,8 @@ Cada propiedad se puede sobrescribir con variables de entorno (`CINEMA_SYNCHRONI
 
 ### Programada (siempre activa)
 - `BoxOfficeReportScheduledJob` recalcula desde Postgres el reporte de taquilla del día por complejo (entradas vendidas, recaudación, ocupación por función) y lo escribe en Redis.
-- Cron configurable con `cinema.synchronization.box-office-report.cron`.
+- `TopRatedMoviesScheduledJob` recalcula desde Postgres el promedio de cada película calificada y reemplaza el ranking en Redis. Corrige el ranking si se perdió un evento; no toca las calificaciones por película ni el resumen.
+- Cada job tiene su propio cron: `cinema.synchronization.box-office-report.cron` y `cinema.synchronization.top-rated-movies.cron`. En los tests ambos están desactivados con `"-"`.
 
 ### Bajo demanda (siempre disponible)
 - `ReadModelRebuilder` borra todas las claves de la aplicación en Redis y reconstruye todos los modelos de lectura desde Postgres.
@@ -247,7 +250,7 @@ Todas las claves llevan el prefijo `cinema:`. Valores complejos serializados en 
 | Entradas del cliente | `cinema:customer-tickets:{customerId}` | Hash `ticketPurchaseId` → JSON | rebuild, `TicketsPurchased`, `TicketPurchaseCancelled` |
 | Calificaciones por película | `cinema:movie-ratings:{movieId}` | Hash `customerId` → JSON con `stars` y `ratedAt` | rebuild, `MovieRated` |
 | Resumen de calificaciones | `cinema:movie-rating-summary:{movieId}` | String (JSON): `movieId`, `averageStars`, `ratingCount` | rebuild, `MovieRated` |
-| Ranking | `cinema:top-rated-movies` | Sorted set `movieId` con el promedio como puntaje | rebuild, `MovieRated` |
+| Ranking | `cinema:top-rated-movies` | Sorted set `movieId` con el promedio como puntaje | job programado, rebuild, `MovieRated` |
 | Títulos de películas | `cinema:movie-titles` | Hash `movieId` → título, lo usa el ranking | rebuild |
 | Reporte de taquilla | `cinema:box-office-report:{date}` | Hash `cinemaComplexId` → JSON | job programado, rebuild |
 
@@ -323,7 +326,7 @@ Objetivo: **pocos, legibles y con tiempos**. Una línea por cosa relevante, nunc
 | `QRY` | al terminar un query handler | nombre de la consulta, `redis` en ms |
 | `SYNC` | al terminar el dispatch de un evento | modo, tipo de evento, número de proyectores, `redis` en ms, `lag` en ms (`now - occurredAt`) |
 | `KAFKA` | al publicar un evento | tipo de evento, partición, offset |
-| `JOB` | al terminar el job programado o un rebuild | nombre, cantidades, `total` en ms |
+| `JOB` | al terminar un job programado o un rebuild | nombre, cantidades, `total` en ms |
 | `CMD` en `WARN` | rechazo por regla de negocio | regla violada |
 
 ### Salida esperada
@@ -394,6 +397,7 @@ Barra superior con el selector de cliente (persistido en `localStorage`) y un in
 ## 13. Tests
 
 - **Dominio** (obligatorio): todas las reglas de negocio de `Screening`, `TicketPurchase` y `MovieRating`, registro de eventos.
+- **Job del ranking**: corrige un ranking alterado, contra la infraestructura del compose.
 - **Proyectores**: idempotencia (aplicar dos veces el mismo evento deja el mismo estado), contra el Redis del compose.
 - **Integración**: flujo de compra completo en ambos modos contra la infraestructura del compose (Postgres, Redis, Kafka); compras concurrentes sobre la misma butaca, donde solo una se confirma. Las funciones de prueba se insertan con SQL y luego se ejecuta el rebuild.
 - Nombres de tests descriptivos en inglés: `shouldRejectPurchaseWhenSeatIsAlreadyTaken`.
