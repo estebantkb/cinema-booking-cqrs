@@ -68,7 +68,7 @@ El **rebuild bajo demanda** queda como respaldo de las tres vistas, no como mét
 
 **Qué es la vista.** La clave `cinema:top-rated-movies` ordena las películas por promedio. La página «Ranking» muestra las 10 primeras.
 
-**Cómo se sincroniza.** El job de CQ-13, todavía pendiente, se ejecutaría cada 30 s: calcularía en PostgreSQL el promedio de todas las películas y reemplazaría el ranking en Redis. No dependería de que alguien califique ni de que llegue un evento. Las visitas seguirían leyendo solo de Redis.
+**Cómo se sincroniza.** El job `TopRatedMoviesScheduledJob` (CQ-13) se ejecuta cada 30 s: calcula en PostgreSQL el promedio de todas las películas y reemplaza el ranking en Redis. No depende de que alguien califique ni de que llegue un evento. Las visitas leen solo de Redis. El intervalo se configura con `cinema.synchronization.top-rated-movies.cron`.
 
 **Motivo.**
 
