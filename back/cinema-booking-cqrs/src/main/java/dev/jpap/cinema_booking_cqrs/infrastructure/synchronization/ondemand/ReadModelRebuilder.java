@@ -129,6 +129,10 @@ public class ReadModelRebuilder {
 				ReadModelKeys.showtimes(showtimes.cinemaComplexId(), showtimes.date()),
 				jsonMapper.writeValueAsString(showtimes)));
 		stringRedisTemplate.opsForValue().multiSet(jsonByKey);
+		screenings.forEach(screening -> stringRedisTemplate.opsForHash().put(
+				ReadModelKeys.MOVIE_TITLES,
+				Long.toString(screening.movieId()),
+				screening.layout().movieTitle()));
 		screenings.stream()
 				.filter(screening -> !screening.takenSeats().isEmpty())
 				.forEach(screening -> stringRedisTemplate.opsForSet().add(
