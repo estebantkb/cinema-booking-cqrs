@@ -6,6 +6,9 @@ const messagesByRule: Record<string, string> = {
   InvalidSeatQuantity: 'Puedes comprar entre 1 y 10 butacas.',
   ScreeningAlreadyStarted: 'La función ya empezó, no se pueden comprar entradas.',
   CancellationDeadlineExceeded: 'Solo puedes cancelar hasta 2 horas antes de la función.',
+  ConfirmedPurchaseRequired: 'Solo puedes calificar películas de funciones con una compra confirmada.',
+  ScreeningNotStarted: 'Podrás calificar la película cuando empiece la función.',
+  InvalidStarRating: 'La calificación debe tener entre 1 y 5 estrellas.',
 }
 
 async function readErrorMessage(response: Response): Promise<string> {

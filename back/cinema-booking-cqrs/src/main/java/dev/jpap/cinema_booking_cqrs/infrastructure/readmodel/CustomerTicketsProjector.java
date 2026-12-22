@@ -46,6 +46,7 @@ class CustomerTicketsProjector implements ReadModelProjector {
 		SeatMapLayout layout = jsonMapper.readValue(layoutJson, SeatMapLayout.class);
 		storeTicket(purchased.customerId(), new CustomerTicketView(
 				purchased.ticketPurchaseId().value(),
+				screeningId,
 				TicketPurchaseStatus.CONFIRMED.name(),
 				layout.movieTitle(),
 				layout.cinemaComplexName(),
@@ -67,6 +68,7 @@ class CustomerTicketsProjector implements ReadModelProjector {
 		CustomerTicketView ticket = jsonMapper.readValue(ticketJson, CustomerTicketView.class);
 		storeTicket(cancelled.customerId(), new CustomerTicketView(
 				ticket.ticketPurchaseId(),
+				ticket.screeningId(),
 				TicketPurchaseStatus.CANCELLED.name(),
 				ticket.movieTitle(),
 				ticket.cinemaComplexName(),

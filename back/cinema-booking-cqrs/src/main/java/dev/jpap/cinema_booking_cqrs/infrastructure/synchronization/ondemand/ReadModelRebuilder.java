@@ -72,6 +72,7 @@ public class ReadModelRebuilder {
 	private static final String ALL_CUSTOMER_TICKETS = """
 			select ticket_purchase.customer_id,
 			       ticket_purchase.id as ticket_purchase_id,
+			       ticket_purchase.screening_id,
 			       ticket_purchase.status,
 			       movie.title as movie_title,
 			       cinema_complex.name as cinema_complex_name,
@@ -96,18 +97,21 @@ public class ReadModelRebuilder {
 	private final JsonMapper jsonMapper;
 	private final ZoneId timeZone;
 	private final BoxOfficeReportScheduledJob boxOfficeReportScheduledJob;
+	private final MovieRatingsRebuilder movieRatingsRebuilder;
 
 	ReadModelRebuilder(
 			JdbcClient jdbcClient,
 			StringRedisTemplate stringRedisTemplate,
 			JsonMapper jsonMapper,
 			ZoneId timeZone,
-			BoxOfficeReportScheduledJob boxOfficeReportScheduledJob) {
+			BoxOfficeReportScheduledJob boxOfficeReportScheduledJob,
+			MovieRatingsRebuilder movieRatingsRebuilder) {
 		this.jdbcClient = jdbcClient;
 		this.stringRedisTemplate = stringRedisTemplate;
 		this.jsonMapper = jsonMapper;
 		this.timeZone = timeZone;
 		this.boxOfficeReportScheduledJob = boxOfficeReportScheduledJob;
+		this.movieRatingsRebuilder = movieRatingsRebuilder;
 	}
 
 	public ReadModelRebuildSummary rebuild() {
@@ -128,6 +132,10 @@ public class ReadModelRebuilder {
 				ReadModelKeys.showtimes(showtimes.cinemaComplexId(), showtimes.date()),
 				jsonMapper.writeValueAsString(showtimes)));
 		stringRedisTemplate.opsForValue().multiSet(jsonByKey);
+		screenings.forEach(screening -> stringRedisTemplate.opsForHash().put(
+				ReadModelKeys.MOVIE_TITLES,
+				Long.toString(screening.movieId()),
+				screening.layout().movieTitle()));
 		screenings.stream()
 				.filter(screening -> !screening.takenSeats().isEmpty())
 				.forEach(screening -> stringRedisTemplate.opsForSet().add(
@@ -138,6 +146,7 @@ public class ReadModelRebuilder {
 				customerTicket.ticket().ticketPurchaseId().toString(),
 				jsonMapper.writeValueAsString(customerTicket.ticket())));
 		boxOfficeReportScheduledJob.updateTodayReport();
+		movieRatingsRebuilder.rebuild();
 
 		ReadModelRebuildSummary summary = new ReadModelRebuildSummary(
 				findEveryKey().size(), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAtNanoseconds));
@@ -222,6 +231,7 @@ public class ReadModelRebuilder {
 				resultSet.getLong("customer_id"),
 				new CustomerTicketView(
 						resultSet.getObject("ticket_purchase_id", UUID.class),
+						resultSet.getLong("screening_id"),
 						resultSet.getString("status"),
 						resultSet.getString("movie_title"),
 						resultSet.getString("cinema_complex_name"),

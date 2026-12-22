@@ -21,6 +21,7 @@ class ScreeningJpaEntity {
 
 	@Id
 	private Long id;
+	private Long movieId;
 	@ManyToOne(optional = false)
 	@JoinColumn(name = "auditorium_id")
 	private AuditoriumJpaEntity auditorium;
@@ -42,6 +43,10 @@ class ScreeningJpaEntity {
 
 	Long id() {
 		return id;
+	}
+
+	Long movieId() {
+		return movieId;
 	}
 
 	AuditoriumJpaEntity auditorium() {
