@@ -1,0 +1,7 @@
+12:06:53.899 [exec-9        ] [QRY  ] MovieRating movie=1 redis=14ms
+12:06:55.432 [exec-2        ] [CMD  ] RateMovie customer=1 screening=1000 stars=1 postgres=17ms
+12:06:55.437 [exec-2        ] [KAFKA] published MovieRated partition=0 offset=5
+12:06:55.438 [exec-2        ] [HTTP ] POST /api/movie-ratings 201 total=25ms
+12:06:56.141 [exec-3        ] [QRY  ] MovieRating movie=1 redis=1ms
+12:07:05.443 [consumer-0    ] [SYNC ] EVENTUAL MovieRated projectors=1 redis=2ms lag=10016ms
+12:07:08.298 [exec-7        ] [QRY  ] MovieRating movie=1 redis=3ms
