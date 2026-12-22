@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [develop, master]
+    branches: [dev, test, main]
 
 permissions:
   contents: read
@@ -13,6 +13,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check commit messages
+        run: |
+          pattern='^(feat|fix|refactor|test|docs|build|chore)(\((back|front|infra)\))?: .+'
+          if git log --no-merges --format=%s "$BASE..$HEAD" | grep -vE "$pattern"; then
+            echo "::error::Use <type>(back|front|infra): <description>"
+            exit 1
+          fi
+      - name: Check that new source files have 100 lines at most
+        run: |
+          git diff --name-only -z --diff-filter=A "$BASE...$HEAD" -- '*.java' '*.ts' '*.tsx' |
+            while IFS= read -r -d '' file; do
+              lines=$(git show "$HEAD:$file" | wc -l)
+              if [ "$lines" -gt 100 ]; then
+                echo "::error file=$file::$lines lines, the maximum is 100"
+                exit 1
+              fi
+            done
+
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
