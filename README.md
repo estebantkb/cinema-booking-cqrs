@@ -38,6 +38,10 @@ The read model is synchronized in four ways:
 
 There is no Outbox: if Kafka is down in `EVENTUAL` mode, the purchase is still confirmed, the lost event is logged as an error, and a rebuild brings Redis up to date.
 
+## Architecture decisions
+
+- [ADR 0001](docs/adr/0001-movie-rating-synchronization.md) (in Spanish, proposed): how each movie rating view would be synchronized in production.
+
 ## Tech stack
 
 | Layer | Technology |
